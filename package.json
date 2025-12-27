@@ -1,0 +1,107 @@
+{
+  "name": "vuldetect",
+  "displayName": "VulDetect",
+  "description": "Extension to detect common security vulnerabilities in your code.",
+  "version": "1.0.2",
+  "publisher": "leediay",
+  "icon": "image/icon.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:vuldetect.checkSqlInjection",
+    "onCommand:vuldetect.checkPathTraversal",
+    "onCommand:vuldetect.checkCommandInjection",
+    "onCommand:vuldetect.scanAll",
+    "onCommand:vuldetect.openWebGui"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vuldetect.checkSqlInjection",
+        "title": "Check for SQL Injection",
+        "category": "VulDetect"
+      },
+      {
+        "command": "vuldetect.checkPathTraversal",
+        "title": "Check for Path Traversal",
+        "category": "VulDetect"
+      },
+      {
+        "command": "vuldetect.checkCommandInjection",
+        "title": "Check for Command Injection",
+        "category": "VulDetect"
+      },
+      {
+        "command": "vuldetect.scanAll",
+        "title": "Scan All",
+        "category": "VulDetect"
+      },
+      {
+        "command": "vuldetect.openWebGui",
+        "title": "Open Web GUI",
+        "category": "VulDetect"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "vuldetect.submenu",
+          "group": "vuldetect",
+          "when": "editorHasSelection"
+        }
+      ],
+      "vuldetect.submenu": [
+        {
+          "command": "vuldetect.checkSqlInjection",
+          "group": "1_checks@1"
+        },
+        {
+          "command": "vuldetect.checkPathTraversal",
+          "group": "1_checks@2"
+        },
+        {
+          "command": "vuldetect.checkCommandInjection",
+          "group": "1_checks@3"
+        },
+        {
+          "command": "vuldetect.scanAll",
+          "group": "2_scan@1"
+        },
+        {
+          "command": "vuldetect.openWebGui",
+          "group": "3_gui@1"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "vuldetect.submenu",
+        "label": "VulDetect"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^18.x",
+    "@types/node-fetch": "^2.6.2",
+    "@types/vscode": "^1.75.0",
+    "@typescript-eslint/eslint-plugin": "^5.x",
+    "@typescript-eslint/parser": "^5.x",
+    "eslint": "^8.x",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "node-fetch": "^2.6.7"
+  }
+}

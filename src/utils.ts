@@ -1,0 +1,185 @@
+import * as vscode from 'vscode';
+import { ScanResponse } from './api';
+
+/**
+ * Lấy đoạn code được chọn từ editor
+ */
+export function getSelectedCode(): string | undefined {
+    const editor = vscode.window.activeTextEditor;
+    
+    if (!editor) {
+        vscode.window.showWarningMessage('No active editor found!');
+        return undefined;
+    }
+
+    const selection = editor.selection;
+    if (selection.isEmpty) {
+        vscode.window.showWarningMessage('Please select some code first!');
+        return undefined;
+    }
+
+    const selectedText = editor.document.getText(selection);
+    return selectedText;
+}
+
+/**
+ * Hiển thị kết quả quét dựa trên label từ API
+ */
+export function displayScanResult(result: ScanResponse): void {
+    // Kiểm tra label từ _raw response
+    // Với scan "all", label nằm trong _raw.label
+    const label = result._raw?.label || (result.confidence >= 0.5 ? 'VULNERABLE' : 'SAFE');
+
+    if (label === 'VULNERABLE') {
+        // Phát hiện lỗ hổng - Màu đỏ
+        vscode.window.showErrorMessage(
+            `🚨 VULNERABLE CODE DETECTED!`,
+            { modal: true, detail: `Vulnerability: ${result.vulnerability}\nConfidence: ${(result.confidence * 100).toFixed(2)}%\nDetail: ${result.detail}` },
+            'View Details'
+        ).then(selection => {
+            if (selection === 'View Details') {
+                showDetailedReport(result);
+            }
+        });
+    } else if (label === 'SAFE') {
+        // An toàn - Màu xanh
+        vscode.window.showInformationMessage(
+            `✅ SAFE: No vulnerability detected`,
+            { modal: true, detail: `Vulnerability: ${result.vulnerability}\nConfidence: ${(result.confidence * 100).toFixed(2)}%\nDetail: ${result.detail}` },
+            'View Details'
+        ).then(selection => {
+            if (selection === 'View Details') {
+                showDetailedReport(result);
+            }
+        });
+    } else {
+        // Trường hợp không xác định - Màu vàng
+        vscode.window.showWarningMessage(
+            `⚠️ UNKNOWN: Unable to determine security status`,
+            { modal: true, detail: `Vulnerability: ${result.vulnerability}\nConfidence: ${(result.confidence * 100).toFixed(2)}%\nDetail: ${result.detail}` },
+            'View Details'
+        ).then(selection => {
+            if (selection === 'View Details') {
+                showDetailedReport(result);
+            }
+        });
+    }
+}
+
+/**
+ * Hiển thị báo cáo chi tiết trong output channel
+ */
+function showDetailedReport(result: ScanResponse): void {
+    const outputChannel = vscode.window.createOutputChannel('VulDetect Report');
+    outputChannel.clear();
+    outputChannel.appendLine('='.repeat(60));
+    outputChannel.appendLine('VulDetect - Vulnerability Scan Report');
+    outputChannel.appendLine('='.repeat(60));
+    outputChannel.appendLine('');
+    
+    const label = result._raw?.label || 'UNKNOWN';
+    outputChannel.appendLine(`Security Status: ${label}`);
+    outputChannel.appendLine(`Vulnerability Type: ${result.vulnerability}`);
+    outputChannel.appendLine(`Confidence Level: ${(result.confidence * 100).toFixed(2)}%`);
+    
+    if (result._raw) {
+        // Check if this is an "all" scan result
+        if (result._raw.all_results && Array.isArray(result._raw.all_results)) {
+            outputChannel.appendLine(`\nScan Mode: All Vulnerabilities`);
+            outputChannel.appendLine(`Total Scans: ${result._raw.all_results.length}`);
+            outputChannel.appendLine(`Vulnerable Count: ${result._raw.vulnerable_count || 0}`);
+            
+            if (result._raw.cpg_time_ms) {
+                outputChannel.appendLine(`CPG Generation Time: ${result._raw.cpg_time_ms}ms`);
+            }
+            if (result._raw.inference_time_ms) {
+                outputChannel.appendLine(`Inference Time: ${result._raw.inference_time_ms}ms`);
+            }
+            if (result._raw.total_time_ms) {
+                outputChannel.appendLine(`Total Time: ${result._raw.total_time_ms}ms`);
+            }
+            
+            // Show individual scan results
+            outputChannel.appendLine('\nIndividual Scan Results:');
+            outputChannel.appendLine('-'.repeat(60));
+            
+            result._raw.all_results.forEach((scan: any, index: number) => {
+                const scanTypeMap: { [key: string]: string } = {
+                    'sql_injection': 'SQL Injection',
+                    'path_traversal': 'Path Traversal',
+                    'command_injection': 'Command Injection'
+                };
+                
+                const scanName = scanTypeMap[scan.scan_type] || scan.scan_type;
+                const icon = scan.label === 'VULNERABLE' ? '🚨' : '✅';
+                
+                outputChannel.appendLine(`\n${index + 1}. ${icon} ${scanName}`);
+                outputChannel.appendLine(`   Status: ${scan.label}`);
+                outputChannel.appendLine(`   Confidence: ${(scan.confidence * 100).toFixed(2)}%`);
+                outputChannel.appendLine(`   Safe Probability: ${(scan.probabilities.safe * 100).toFixed(2)}%`);
+                outputChannel.appendLine(`   Vulnerable Probability: ${(scan.probabilities.vulnerable * 100).toFixed(2)}%`);
+            });
+            
+            if (result._raw.primary_vulnerability) {
+                outputChannel.appendLine('\n' + '-'.repeat(60));
+                outputChannel.appendLine(`Primary Vulnerability: ${result._raw.primary_vulnerability}`);
+            }
+        } else {
+            // Single scan result
+            outputChannel.appendLine(`Prediction: ${result._raw.prediction}`);
+            outputChannel.appendLine(`Model Type: ${result._raw.model_type}`);
+            
+            if (result._raw.probabilities) {
+                outputChannel.appendLine(`Safe Probability: ${(result._raw.probabilities.safe * 100).toFixed(2)}%`);
+                outputChannel.appendLine(`Vulnerable Probability: ${(result._raw.probabilities.vulnerable * 100).toFixed(2)}%`);
+            }
+            
+            if (result._raw.inference_time_ms) {
+                outputChannel.appendLine(`Inference Time: ${result._raw.inference_time_ms}ms`);
+            }
+            
+            if (result._raw.cpg_time_ms) {
+                outputChannel.appendLine(`CPG Generation Time: ${result._raw.cpg_time_ms}ms`);
+            }
+        }
+    }
+    
+    outputChannel.appendLine('');
+    outputChannel.appendLine('Details:');
+    outputChannel.appendLine(result.detail);
+    outputChannel.appendLine('');
+    outputChannel.appendLine('='.repeat(60));
+    outputChannel.show();
+}
+
+/**
+ * Hiển thị loading indicator
+ */
+export async function withProgress<T>(
+    title: string,
+    task: () => Promise<T>
+): Promise<T> {
+    return vscode.window.withProgress(
+        {
+            location: vscode.ProgressLocation.Notification,
+            title: title,
+            cancellable: false,
+        },
+        async () => {
+            return await task();
+        }
+    );
+}
+
+/**
+ * Format scan type để hiển thị
+ */
+export function formatScanType(scanType: string): string {
+    const mapping: { [key: string]: string } = {
+        'sql_injection': 'SQL Injection',
+        'path_traversal': 'Path Traversal',
+        'command_injection': 'Command Injection',
+        'all': 'All Vulnerabilities'
+    };
+    return mapping[scanType] || scanType;
+}
