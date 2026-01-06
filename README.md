@@ -171,23 +171,6 @@ python model_server.py --preload
 - Server is processing other requests
 - First scan loads models (subsequent scans are faster)
 
-## Release Notes
-
-### 1.0.1
-
-- Added support for 4 vulnerability types
-- Implemented "Scan All" feature
-- Enhanced detailed report with individual scan results
-- Improved error handling and user feedback
-- Added modal dialogs for better result visibility
-
-### 1.0.0
-
-- Initial release
-- SQL Injection detection
-- Basic vulnerability scanning
-- API integration
-
 ## Contributing
 
 We welcome contributions! Please:
@@ -200,8 +183,8 @@ We welcome contributions! Please:
 ## Support
 
 For issues and feature requests, please visit:
-- GitHub Issues: [Your Repository URL]
-- Email: [Your Email]
+- GitHub Issues: https://github.com/LeeDiay/VulDetect_Extension
+- Email: leducanh1503.works@gmail.com
 
 ## License
 
